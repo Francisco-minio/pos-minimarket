@@ -52,8 +52,8 @@ Sistema completo de Punto de Venta (POS) desarrollado en Python con Flask, dise�
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/TU_USUARIO/POS-v2.git
-cd POS-v2
+git clone https://github.com/Francisco-minio/pos-minimarket.git
+cd pos-minimarket
 
 # 2. Crear entorno virtual
 python3 -m venv venv
@@ -72,8 +72,8 @@ La aplicación estará disponible en: `http://localhost:5001`
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/TU_USUARIO/POS-v2.git
-cd POS-v2
+git clone https://github.com/Francisco-minio/pos-minimarket.git
+cd pos-minimarket
 
 # 2. Crear entorno virtual
 python3 -m venv venv
@@ -90,8 +90,8 @@ python3 app.py
 
 ```powershell
 # 1. Clonar el repositorio
-git clone https://github.com/TU_USUARIO/POS-v2.git
-cd POS-v2
+git clone https://github.com/Francisco-minio/pos-minimarket.git
+cd pos-minimarket
 
 # 2. Crear entorno virtual
 python -m venv venv

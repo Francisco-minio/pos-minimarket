@@ -44,9 +44,9 @@ sudo pacman -S python python-pip git
 # Navega a la carpeta donde quieres instalar el sistema
 cd ~
 
-# Clona el repositorio (reemplaza con tu URL de Git)
-git clone <URL_DE_TU_REPOSITORIO> POS-v2
-cd POS-v2
+# Clona el repositorio
+git clone https://github.com/Francisco-minio/pos-minimarket.git POS
+cd POS
 ```
 
 ### 2. Crear Entorno Virtual

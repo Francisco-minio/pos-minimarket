@@ -1,0 +1,85 @@
+{% extends "base.html" %} {% block title %}Movimientos de Caja{% endblock %} {% block page_title %}Movimientos de Caja - {{ caja.fecha.strftime('%d/%m/%Y') }}{% endblock %} {% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Resumen de Caja</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            <h5 class="text-info">${{ caja.monto_inicial | int }}</h5>
+                            <small class="text-muted">Monto Inicial</small>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h5 class="text-success">${{ caja.total_ventas | int }}</h5>
+                            <small class="text-muted">Total Ventas</small>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <h5 class="text-primary">{{ caja.total_transacciones }}</h5>
+                            <small class="text-muted">Transacciones</small>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            {% if caja.monto_final %}
+                            <h5 class="text-dark">${{ caja.monto_final | int }}</h5>
+                            <small class="text-muted">Monto Final</small> {% else %}
+                            <h5 class="text-warning">Pendiente</h5>
+                            <small class="text-muted">Monto Final</small> {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Detalle de Movimientos</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Hora</th>
+                                    <th>Tipo</th>
+                                    <th>Descripción</th>
+                                    <th>Monto</th>
+                                    <th>Usuario</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for mov in movimientos %}
+                                <tr>
+                                    <td>{{ mov.fecha_movimiento.strftime('%H:%M:%S') }}</td>
+                                    <td>
+                                        {% if mov.tipo == 'venta' %}
+                                        <span class="badge badge-success">Venta</span> {% elif mov.tipo == 'ingreso' %}
+                                        <span class="badge badge-info">Ingreso</span> {% elif mov.tipo == 'egreso' %}
+                                        <span class="badge badge-danger">Egreso</span> {% else %}
+                                        <span class="badge badge-warning">Ajuste</span> {% endif %}
+                                    </td>
+                                    <td>{{ mov.descripcion }}</td>
+                                    <td>${{ mov.monto | int }}</td>
+                                    <td>{{ mov.usuario.usuario }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">No hay movimientos registrados</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('gestion_caja') }}" class="btn btn-primary">Volver a Gestión de Caja</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

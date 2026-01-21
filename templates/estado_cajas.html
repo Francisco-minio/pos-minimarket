@@ -1,0 +1,245 @@
+{% extends "base.html" %} {% block title %}Estado de Cajas{% endblock %} {% block page_title %}Estado de Cajas - Monitor{% endblock %} {% block content %}
+
+<div class="container-fluid">
+    <!-- Resumen -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3 bg-primary text-white">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-cash-register"></i> Resumen de Cajas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card border-left-success shadow h-100 py-2">
+                                <div class="card-body">
+                                    <div class="row no-gutters align-items-center">
+                                        <div class="col mr-2">
+                                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                                Cajas Abiertas</div>
+                                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_abiertas }}</div>
+                                        </div>
+                                        <div class="col-auto">
+                                            <i class="fas fa-folder-open fa-2x text-gray-300"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-left-warning shadow h-100 py-2">
+                                <div class="card-body">
+                                    <div class="row no-gutters align-items-center">
+                                        <div class="col mr-2">
+                                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                                Requieren Atención (+24hrs)</div>
+                                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                                {{ cajas_info|selectattr('requiere_atencion')|list|length }}
+                                            </div>
+                                        </div>
+                                        <div class="col-auto">
+                                            <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-left-info shadow h-100 py-2">
+                                <div class="card-body">
+                                    <div class="row no-gutters align-items-center">
+                                        <div class="col mr-2">
+                                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                                Total en Cajas Abiertas</div>
+                                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                                ${{ (cajas_info|sum(attribute='monto_esperado'))|int|abs }}
+                                            </div>
+                                        </div>
+                                        <div class="col-auto">
+                                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cajas Abiertas -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-box-open"></i> Cajas Abiertas Actualmente
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if cajas_info %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" width="100%">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha Apertura</th>
+                                    <th>Cajero</th>
+                                    <th>Tiempo Abierta</th>
+                                    <th>Monto Inicial</th>
+                                    <th>Total Ventas</th>
+                                    <th>Monto Esperado</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for info in cajas_info %}
+                                <tr class="{{ 'table-danger' if info.requiere_atencion else '' }}">
+                                    <td>{{ info.caja.id }}</td>
+                                    <td>
+                                        {{ info.caja.fecha.strftime('%d/%m/%Y') }}<br>
+                                        <small class="text-muted">{{ info.caja.fecha_apertura.strftime('%H:%M') }}</small>
+                                    </td>
+                                    <td>
+                                        <strong>{{ info.caja.cajero_apertura.usuario }}</strong><br>
+                                        <small class="text-muted">{{ info.caja.cajero_apertura.rol }}</small>
+                                    </td>
+                                    <td>
+                                        {% if info.requiere_atencion %}
+                                        <span class="badge badge-danger">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            {{ info.dias }} día{{ 's' if info.dias != 1 else '' }}, {{ info.horas % 24 }}h {{ info.minutos }}m
+                                        </span> {% elif info.horas >= 12 %}
+                                        <span class="badge badge-warning">
+                                            {{ info.horas }}h {{ info.minutos }}m
+                                        </span> {% else %}
+                                        <span class="badge badge-success">
+                                            {{ info.horas }}h {{ info.minutos }}m
+                                        </span> {% endif %}
+                                    </td>
+                                    <td>${{ info.caja.monto_inicial|int }}</td>
+                                    <td>
+                                        ${{ info.total_ventas|int }}<br>
+                                        <small class="text-muted">{{ info.caja.total_transacciones }} transacciones</small>
+                                    </td>
+                                    <td><strong>${{ info.monto_esperado|int }}</strong></td>
+                                    <td>
+                                        {% if info.requiere_atencion %}
+                                        <span class="badge badge-danger">
+                                            <i class="fas fa-exclamation-circle"></i> ATENCIÓN: +24hrs
+                                        </span> {% else %}
+                                        <span class="badge badge-success">
+                                            <i class="fas fa-check-circle"></i> Normal
+                                        </span> {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('movimientos_caja', caja_id=info.caja.id) }}" class="btn btn-sm btn-info" title="Ver Movimientos">
+                                            <i class="fas fa-list"></i>
+                                        </a>
+                                        {% if user_role == 'admin' or info.caja.id_cajero_apertura == current_user_id %}
+                                        <a href="{{ url_for('cerrar_caja', caja_id=info.caja.id) }}" class="btn btn-sm btn-danger" title="Cerrar Caja">
+                                            <i class="fas fa-lock"></i>
+                                        </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> No hay cajas abiertas actualmente.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cajas Cerradas Recientemente -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-secondary">
+                        <i class="fas fa-history"></i> Cajas Cerradas Recientemente (últimos 7 días)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if cajas_recientes %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm" width="100%">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha</th>
+                                    <th>Cajero Apertura</th>
+                                    <th>Cajero Cierre</th>
+                                    <th>Duración</th>
+                                    <th>Total Ventas</th>
+                                    <th>Diferencia</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for caja in cajas_recientes %}
+                                <tr>
+                                    <td>{{ caja.id }}</td>
+                                    <td>{{ caja.fecha.strftime('%d/%m/%Y') }}</td>
+                                    <td>{{ caja.cajero_apertura.usuario }}</td>
+                                    <td>
+                                        {% if caja.cajero_cierre %} {{ caja.cajero_cierre.usuario }} {% else %}
+                                        <span class="text-muted">-</span> {% endif %}
+                                    </td>
+                                    <td>{{ caja.calcular_tiempo_turno() }} min</td>
+                                    <td>${{ caja.total_ventas|int }}</td>
+                                    <td>
+                                        {% if caja.diferencia_cierre %}
+                                        <span class="{{ 'text-success' if caja.diferencia_cierre >= 0 else 'text-danger' }}">
+                                            ${{ caja.diferencia_cierre|int }}
+                                        </span> {% else %}
+                                        <span class="text-muted">-</span> {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('movimientos_caja', caja_id=caja.id) }}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-list"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary">
+                        <i class="fas fa-info-circle"></i> No hay cajas cerradas en los últimos 7 días.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Acciones Rápidas -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body text-center">
+                    <a href="{{ url_for('abrir_caja') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-folder-open"></i> Abrir Nueva Caja
+                    </a>
+                    <a href="{{ url_for('gestion_caja') }}" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-arrow-left"></i> Volver a Gestión de Caja
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

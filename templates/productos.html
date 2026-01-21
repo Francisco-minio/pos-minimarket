@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Productos Disponibles{% endblock %}
+{% block page_title %}Productos Disponibles{% endblock %}
+{% block content %}
+
+<!-- Búsqueda de productos -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Buscar Productos</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="mb-3">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="form-group">
+                        <label for="busqueda">Buscar por nombre:</label>
+                        <input type="text" class="form-control" id="busqueda" name="busqueda"
+                               value="{{ busqueda or '' }}" placeholder="Ingrese el nombre del producto...">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label>&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Buscar
+                        </button>
+                        {% if busqueda %}
+                        <a href="{{ url_for('productos') }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Limpiar
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista de productos -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">
+            {% if busqueda %}
+                Productos encontrados para "{{ busqueda }}"
+            {% else %}
+                Todos los Productos Disponibles
+            {% endif %}
+        </h6>
+        <span class="badge badge-primary">{{ productos|length }} productos</span>
+    </div>
+    <div class="card-body">
+        {% if productos %}
+        <div class="table-responsive">
+            <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Código de Barras</th>
+                        <th>Nombre</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for producto in productos %}
+                    <tr>
+                        <td>{{ producto.id }}</td>
+                        <td>{{ producto.codigo_barra }}</td>
+                        <td>{{ producto.nombre }}</td>
+                        <td class="text-right">$ {{ producto.precio | int }}</td>
+                        <td class="text-center">{{ producto.cantidad }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">
+                {% if busqueda %}
+                    No se encontraron productos para "{{ busqueda }}"
+                {% else %}
+                    No hay productos disponibles
+                {% endif %}
+            </h5>
+            <p class="text-muted">
+                {% if busqueda %}
+                    Intente con otros términos de búsqueda.
+                {% else %}
+                    Los productos aparecerán aquí cuando tengan stock disponible.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Funcionalidad para búsqueda en tiempo real (opcional)
+document.getElementById('busqueda').addEventListener('input', function() {
+    // Podrías agregar búsqueda en tiempo real aquí si lo deseas
+});
+</script>
+{% endblock %}

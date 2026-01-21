@@ -1,0 +1,43 @@
+{% extends "base.html" %} {% block title %}Gestión de Caja{% endblock %} {% block page_title %}Gestión de Caja Diaria{% endblock %} {% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Estado de Caja</h6>
+                </div>
+                <div class="card-body">
+                    {% if caja_actual %} {% if caja_actual.estado == 'abierta' %}
+                    <div class="alert alert-success">
+                        <h5>Caja Abierta - {{ hoy.strftime('%d/%m/%Y') }}</h5>
+                        <p>Monto Inicial: ${{ caja_actual.monto_inicial | int }}</p>
+                        <p>Total Ventas: ${{ caja_actual.total_ventas | int }}</p>
+                        <p>Transacciones: {{ caja_actual.total_transacciones }}</p>
+                        <p>Cajero: {{ caja_actual.cajero_apertura.usuario }}</p>
+                    </div>
+                    <a href="{{ url_for('cerrar_caja') }}" class="btn btn-danger">Cerrar Caja</a>
+                    <a href="{{ url_for('movimientos_caja', caja_id=caja_actual.id) }}" class="btn btn-info">Ver Movimientos</a> {% else %}
+                    <div class="alert alert-secondary">
+                        <h5>Caja Cerrada - {{ hoy.strftime('%d/%m/%Y') }}</h5>
+                        <p>Monto Inicial: ${{ caja_actual.monto_inicial | int }}</p>
+                        <p>Total Ventas: ${{ caja_actual.total_ventas | int }}</p>
+                        <p>Monto Final: ${{ caja_actual.monto_final | int }}</p>
+                        <p>Transacciones: {{ caja_actual.total_transacciones }}</p>
+                        <p>Cajero Apertura: {{ caja_actual.cajero_apertura.usuario }}</p>
+                        {% if caja_actual.cajero_cierre %}
+                        <p>Cajero Cierre: {{ caja_actual.cajero_cierre.usuario }}</p>
+                        {% endif %}
+                    </div>
+                    <a href="{{ url_for('abrir_caja') }}" class="btn btn-primary">Abrir Nueva Caja</a>
+                    <a href="{{ url_for('movimientos_caja', caja_id=caja_actual.id) }}" class="btn btn-info">Ver Movimientos</a> {% endif %} {% else %}
+                    <div class="alert alert-warning">
+                        <h5>No hay caja para hoy</h5>
+                        <p>Debes abrir la caja antes de comenzar las operaciones del día.</p>
+                    </div>
+                    <a href="{{ url_for('abrir_caja') }}" class="btn btn-primary">Abrir Caja</a> {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

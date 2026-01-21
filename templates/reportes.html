@@ -1,0 +1,241 @@
+{% extends "base.html" %} {% block title %}Reportes{% endblock %} {% block content %}
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">📊 Reportes del Sistema</h1>
+        <div>
+            <button class="btn btn-success btn-sm" onclick="exportarPDF()">
+                <i class="fas fa-file-pdf"></i> Exportar PDF
+            </button>
+            <button class="btn btn-info btn-sm" onclick="exportarExcel()">
+                <i class="fas fa-file-excel"></i> Exportar Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Estadísticas Generales -->
+    <div class="row">
+        <!-- Total Productos -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Productos</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_productos }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-boxes fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Ventas -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Ventas</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_ventas }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ventas Hoy -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Ventas Hoy</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_ventas_hoy }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-day fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monto Hoy -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Monto Hoy</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">${{ "{:,.0f}".format(total_ventas_hoy_monto or 0) }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alertas y Estado -->
+    <div class="row">
+        <!-- Productos Stock Bajo -->
+        <div class="col-xl-6 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">⚠️ Productos con Stock Bajo</h6>
+                    <span class="badge badge-danger">{{ productos_stock_bajo|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if productos_stock_bajo %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Stock Actual</th>
+                                    <th>Stock Mínimo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for producto in productos_stock_bajo %}
+                                <tr>
+                                    <td>{{ producto.nombre }}</td>
+                                    <td><span class="badge badge-warning">{{ producto.cantidad }}</span></td>
+                                    <td>{{ producto.stock_minimo }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-success">✅ Todos los productos tienen stock suficiente</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Estado de Cajas -->
+        <div class="col-xl-6 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">🏦 Estado de Cajas</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <h4 class="text-{% if cajas_abiertas > 0 %}success{% else %}secondary{% endif %}">
+                            {{ cajas_abiertas }} Caja{{ 's' if cajas_abiertas != 1 else '' }} Abierta{{ 's' if cajas_abiertas != 1 else '' }}
+                        </h4>
+                        {% if cajas_abiertas > 0 %}
+                        <p class="text-success">✅ Sistema operativo</p>
+                        {% else %}
+                        <p class="text-warning">⚠️ No hay cajas abiertas</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Últimas Ventas -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">🛒 Últimas Ventas</h6>
+                </div>
+                <div class="card-body">
+                    {% if ultimas_ventas %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Fecha</th>
+                                    <th>Total</th>
+                                    <th>Productos</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for venta in ultimas_ventas %}
+                                <tr>
+                                    <td>#{{ venta.id }}</td>
+                                    <td>{{ venta.fecha_venta.strftime('%d/%m/%Y %H:%M') }}</td>
+                                    <td>${{ "{:,.0f}".format(venta.total) }}</td>
+                                    <td>{{ venta.detalles|length }}</td>
+                                    <td><span class="badge badge-success">Completada</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No hay ventas registradas</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico de Ventas por Día -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">📈 Ventas por Día (Últimos 7 días)</h6>
+                </div>
+                <div class="card-body">
+                    {% if ventas_por_dia %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Cantidad de Ventas</th>
+                                    <th>Total Vendido</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dia in ventas_por_dia %}
+                                <tr>
+                                    <td>{{ dia.fecha.strftime('%d/%m/%Y') }}</td>
+                                    <td>{{ dia.cantidad }}</td>
+                                    <td>${{ "{:,.0f}".format(dia.total or 0) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No hay datos de ventas para mostrar</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function exportarPDF() {
+        // Implementar exportación a PDF
+        alert('Función de exportación PDF en desarrollo');
+    }
+
+    function exportarExcel() {
+        // Implementar exportación a Excel
+        alert('Función de exportación Excel en desarrollo');
+    }
+</script>
+{% endblock %}

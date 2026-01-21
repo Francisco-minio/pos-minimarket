@@ -1,0 +1,11 @@
+nombre,precio,codigo_barra,cantidad,stock_minimo,sin_control_stock
+Arroz 1kg,2500,100000000001,50,10,False
+Azúcar 1kg,1800,100000000002,30,5,False
+Aceite 1L,3500,100000000003,40,8,False
+Sal 1kg,1200,,20,5,False
+Frijoles 1kg,3200,100000000005,25,5,False
+Harina 1kg,2000,100000000006,35,10,False
+Leche 1L,2800,100000000007,60,15,False
+Huevos Docena,4500,100000000008,20,5,False
+Pan Bimbo,3500,100000000009,15,3,False
+Queso 500g,5500,100000000010,10,2,False

@@ -1,0 +1,905 @@
+{% extends "base.html" %} {% block title %}Inventario{% endblock %} {% block page_title %}Gestion de Inventario{% endblock %} {% block content %}
+
+<!-- Formulario para agregar producto -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Agregar Producto al Inventario</h6>
+    </div>
+    <div class="card-body">
+        <form id="form-agregar-producto">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="nombre">Nombre del Producto</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="precio">Precio</label>
+                        <input type="number" step="1" class="form-control" id="precio" name="precio" required>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="cantidad">Cantidad Inicial</label>
+                        <input type="number" step="1" class="form-control" id="cantidad" name="cantidad" value="0" min="0">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label for="codigo_barra">
+                            <i class="fas fa-barcode"></i> Codigo de Barras (opcional)
+                            <small class="text-muted">- Escanear con pistola lectora</small>
+                        </label>
+                        <input type="text" class="form-control" id="codigo_barra" name="codigo_barra" placeholder="Escanear código o dejar vacío para generar SKU automático" autofocus autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" style="font-size: 16px; padding: 10px; border: 2px solid #007bff;"
+                            tabindex="1" inputmode="text">
+                        <small class="form-text text-muted">
+                            <i class="fas fa-info-circle"></i> <span id="estado-campo">Campo listo - Escanear código de barras</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="usar_sku" name="usar_sku" checked>
+                    <label class="form-check-label" for="usar_sku">
+                        Generar SKU automatico (recomendado)
+                    </label>
+                </div>
+            </div>
+            <div class="form-group mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="sin_control_stock" name="sin_control_stock">
+                    <label class="form-check-label" for="sin_control_stock">
+                        Sin control de stock (productos a granel)
+                    </label>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Agregar Producto
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Formulario para subir productos desde CSV -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-file-csv"></i> Subir Productos desde CSV
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> <strong>Formato del CSV:</strong>
+            <ul class="mb-0 mt-2">
+                <li>El archivo debe tener las siguientes columnas: <code>nombre</code>, <code>precio</code></li>
+                <li>Columnas opcionales: <code>codigo_barra</code>, <code>cantidad</code>, <code>stock_minimo</code>, <code>sin_control_stock</code></li>
+                <li>Si no se proporciona <code>codigo_barra</code>, se generará automáticamente</li>
+                <li>El precio debe ser un número entero (sin decimales)</li>
+                <li>Si un producto ya existe (mismo código de barras), se actualizará</li>
+            </ul>
+        </div>
+        <form id="form-subir-csv" enctype="multipart/form-data">
+            <div class="form-group mb-3">
+                <label for="archivo_csv">
+                    <i class="fas fa-file-upload"></i> Seleccionar archivo CSV
+                </label>
+                <input type="file" class="form-control-file" id="archivo_csv" name="archivo_csv" accept=".csv" required>
+                <small class="form-text text-muted">
+                    Solo archivos .csv
+                </small>
+            </div>
+            <button type="submit" class="btn btn-success" id="btn-subir-csv">
+                <i class="fas fa-upload"></i> Subir CSV
+            </button>
+            <a href="{{ url_for('static', filename='ejemplo_productos.csv') }}" class="btn btn-info" download>
+                <i class="fas fa-download"></i> Descargar ejemplo CSV
+            </a>
+        </form>
+        <div id="resultado-csv" class="mt-3" style="display: none;"></div>
+    </div>
+</div>
+
+<!-- Tabla de inventario -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Inventario de Productos</h6>
+        <span class="badge badge-primary" id="total-productos">{{ productos|length }} productos</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Codigo/SKU</th>
+                        <th>Nombre</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th>Valor Total</th>
+                        <th>Tipo</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="inventario-tbody">
+                    {% for producto in productos %}
+                    <tr id="producto-{{ producto.id }}">
+                        <td>{{ producto.id }}</td>
+                        <td>{{ producto.codigo_barra }}</td>
+                        <td>{{ producto.nombre }}</td>
+                        <td>$ {{ producto.precio | int }}</td>
+                        <td id="stock-{{ producto.id }}">{{ producto.cantidad }}</td>
+                        <td id="valor-{{ producto.id }}">$ {{ (producto.precio * producto.cantidad) | int }}</td>
+                        <td style="color: black;">
+                            {% if producto.sin_control_stock %}
+                            <span class="badge badge-warning" style="color: black;">A Granel</span> {% else %}
+                            <span class="badge badge-success" style="color: black;">Controlado</span> {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-success btn-sm" onclick="mostrarModalStock({{ producto.id }}, 'agregar')" title="Agregar Stock">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <button class="btn btn-warning btn-sm" onclick="mostrarModalStock({{ producto.id }}, 'quitar')" title="Quitar Stock">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <button class="btn btn-info btn-sm" onclick="editarProducto({{ producto.id }}, '{{ producto.nombre }}', {{ producto.precio }}, '{{ producto.codigo_barra }}', {{ producto.sin_control_stock|lower }})" title="Editar">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-danger btn-sm" onclick="eliminarProducto({{ producto.id }})" title="Eliminar">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ajustar stock -->
+<div class="modal fade" id="modalStock" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalStockTitle">Ajustar Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="form-stock">
+                    <input type="hidden" id="producto-id-stock">
+                    <input type="hidden" id="operacion-stock">
+                    <div class="form-group mb-3">
+                        <label for="cantidad-stock">Cantidad</label>
+                        <input type="number" step="1" class="form-control" id="cantidad-stock" min="1" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="confirmar-stock">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para editar producto -->
+<div class="modal fade" id="modalEditar" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Producto</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="form-editar">
+                    <input type="hidden" id="producto-id-editar">
+                    <div class="form-group mb-3">
+                        <label for="nombre-editar">Nombre</label>
+                        <input type="text" class="form-control" id="nombre-editar" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="precio-editar">Precio</label>
+                        <input type="number" step="1" class="form-control" id="precio-editar" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="codigo-editar">Codigo de Barras</label>
+                        <input type="text" class="form-control" id="codigo-editar" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="sin_control_stock_editar">
+                            <label class="form-check-label" for="sin_control_stock_editar">
+                                Sin control de stock (productos a granel)
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="confirmar-editar">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Funcion para actualizar el contador de productos
+    function actualizarContador() {
+        const total = document.querySelectorAll("#inventario-tbody tr").length;
+        document.getElementById("total-productos").textContent = total + " productos";
+    }
+
+    // Funcion para mostrar modal de stock
+    function mostrarModalStock(productoId, operacion) {
+        document.getElementById("producto-id-stock").value = productoId;
+        document.getElementById("operacion-stock").value = operacion;
+        document.getElementById("cantidad-stock").value = "";
+
+        const titulo = operacion === "agregar" ? "Agregar Stock" : "Quitar Stock";
+        document.getElementById("modalStockTitle").textContent = titulo;
+
+        new bootstrap.Modal(document.getElementById("modalStock")).show();
+    }
+
+    // Funcion para editar producto
+    function editarProducto(id, nombre, precio, codigo, sinControlStock) {
+        document.getElementById("producto-id-editar").value = id;
+        document.getElementById("nombre-editar").value = nombre;
+        document.getElementById("precio-editar").value = precio;
+        document.getElementById("codigo-editar").value = codigo;
+        document.getElementById("sin_control_stock_editar").checked = sinControlStock || false;
+
+        new bootstrap.Modal(document.getElementById("modalEditar")).show();
+    }
+
+    // Funcion para eliminar producto
+    function eliminarProducto(id) {
+        confirmAction(
+            "Esta acción no se puede deshacer",
+            "¿Eliminar este producto?",
+            "Sí, eliminar",
+            "Cancelar"
+        ).then((result) => {
+            if (result.isConfirmed) {
+                fetch("/eliminar_inventario/" + id, {
+                        method: "DELETE",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            document.getElementById("producto-" + id).remove();
+                            actualizarContador();
+                            showToast("Producto eliminado exitosamente", "success");
+                        } else {
+                            alertError(data.error, "Error al Eliminar");
+                        }
+                    })
+                    .catch(error => {
+                        console.error("Error:", error);
+                        alertError("No se pudo conectar con el servidor", "Error de Conexión");
+                    });
+            }
+        });
+    }
+
+    // Event listener para el formulario de agregar producto
+    document.getElementById("form-agregar-producto").addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const formData = {
+            nombre: document.getElementById("nombre").value,
+            precio: parseFloat(document.getElementById("precio").value),
+            cantidad: parseInt(document.getElementById("cantidad").value),
+            codigo_barra: document.getElementById("codigo_barra").value,
+            usar_sku: document.getElementById("usar_sku").checked,
+            sin_control_stock: document.getElementById("sin_control_stock").checked
+        };
+
+        fetch("/agregar_inventario", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Agregar el producto a la tabla
+                    const tbody = document.getElementById("inventario-tbody");
+                    const row = tbody.insertRow();
+                    row.id = "producto-" + data.producto.id;
+                    const tipoBadge = data.producto.sin_control_stock ?
+                        "<span class='badge badge-warning' style='color: black;'>A Granel</span>" :
+                        "<span class='badge badge-success' style='color: black;'>Controlado</span>";
+                    row.innerHTML = "<td>" + data.producto.id + "</td>" +
+                        "<td>" + data.producto.codigo_barra + "</td>" +
+                        "<td>" + data.producto.nombre + "</td>" +
+                        "<td>$ " + data.producto.precio.toFixed(2) + "</td>" +
+                        "<td id='stock-" + data.producto.id + "'>" + data.producto.cantidad + "</td>" +
+                        "<td id='valor-" + data.producto.id + "'>$ " + (data.producto.precio * data.producto.cantidad).toFixed(2) + "</td>" +
+                        "<td style='color: black;'>" + tipoBadge + "</td>" +
+                        "<td><div class='btn-group' role='group'>" +
+                        "<button class='btn btn-success btn-sm' onclick='mostrarModalStock(" + data.producto.id + ", 'agregar')' title='Agregar Stock'><i class='fas fa-plus'></i></button>" +
+                        "<button class='btn btn-warning btn-sm' onclick='mostrarModalStock(" + data.producto.id + ", 'quitar')' title='Quitar Stock'><i class='fas fa-minus'></i></button>" +
+                        "<button class='btn btn-info btn-sm' onclick='editarProducto(" + data.producto.id + ", '" + data.producto.nombre + "', " + data.producto.precio + ", '" + data.producto.codigo_barra + "')' title='Editar'><i class='fas fa-edit'></i></button>" +
+                        "<button class='btn btn-danger btn-sm' onclick='eliminarProducto(" + data.producto.id + ")' title='Eliminar'><i class='fas fa-trash'></i></button>" +
+                        "</div></td>";
+
+                    // Limpiar el formulario
+                    document.getElementById("form-agregar-producto").reset();
+                    document.getElementById("usar_sku").checked = true;
+                    actualizarContador();
+                    showToast("Producto agregado exitosamente", "success");
+                } else {
+                    alertError(data.error, "Error al Agregar");
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alertError("No se pudo conectar con el servidor", "Error de Conexión");
+            });
+    });
+
+    // Event listener para confirmar ajuste de stock
+    document.getElementById("confirmar-stock").addEventListener("click", function() {
+        const productoId = document.getElementById("producto-id-stock").value;
+        const cantidad = parseInt(document.getElementById("cantidad-stock").value);
+        const operacion = document.getElementById("operacion-stock").value;
+
+        fetch("/ajustar_stock/" + productoId, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    cantidad: cantidad,
+                    tipo: operacion
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById("stock-" + productoId).textContent = data.new_cantidad;
+                    // Obtener el precio actual del producto
+                    const precioElement = document.querySelector("#producto-" + productoId + " td:nth-child(4)");
+                    const precio = parseFloat(precioElement.textContent.replace("$", ""));
+                    document.getElementById("valor-" + productoId).textContent = "$ " + (data.new_cantidad * precio).toFixed(2);
+                    bootstrap.Modal.getInstance(document.getElementById("modalStock")).hide();
+                    showToast("Stock actualizado exitosamente", "success");
+                } else {
+                    alertError(data.error, "Error al Actualizar Stock");
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alertError("No se pudo conectar con el servidor", "Error de Conexión");
+            });
+    });
+
+    // Event listener para confirmar edicion
+    document.getElementById("confirmar-editar").addEventListener("click", function() {
+        const productoId = document.getElementById("producto-id-editar").value;
+        const nombre = document.getElementById("nombre-editar").value;
+        const precio = parseFloat(document.getElementById("precio-editar").value);
+        const codigo = document.getElementById("codigo-editar").value;
+
+        fetch("/editar_inventario/" + productoId, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    codigo_barra: codigo,
+                    nombre: nombre,
+                    precio: precio,
+                    sin_control_stock: document.getElementById("sin_control_stock_editar").checked
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Actualizar la fila en la tabla
+                    const row = document.getElementById("producto-" + productoId);
+                    row.cells[1].textContent = data.producto.codigo_barra;
+                    row.cells[2].textContent = data.producto.nombre;
+                    row.cells[3].textContent = "$ " + data.producto.precio.toFixed(2);
+                    // Actualizar valor total
+                    const stock = parseInt(row.cells[4].textContent);
+                    row.cells[5].textContent = "$ " + (data.producto.precio * stock).toFixed(2);
+                    // Actualizar tipo
+                    const tipoBadge = data.producto.sin_control_stock ?
+                        "<span class='badge badge-warning' style='color: black;'>A Granel</span>" :
+                        "<span class='badge badge-success' style='color: black;'>Controlado</span>";
+                    row.cells[6].innerHTML = tipoBadge;
+
+                    bootstrap.Modal.getInstance(document.getElementById("modalEditar")).hide();
+                    showToast("Producto actualizado exitosamente", "success");
+                } else {
+                    alertError(data.error, "Error al Actualizar");
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alertError("No se pudo conectar con el servidor", "Error de Conexión");
+            });
+    });
+
+    // Inicializar contador
+    actualizarContador();
+
+    // ============================================
+    // SOPORTE PARA PISTOLA LECTORA DE CÓDIGO DE BARRAS
+    // ============================================
+
+    // Esperar a que el DOM esté completamente cargado
+    document.addEventListener('DOMContentLoaded', function() {
+        let timeoutBusqueda = null;
+        let ultimaBusqueda = '';
+        let bufferEntrada = ''; // Buffer para capturar entrada rápida
+        let tiempoUltimaTecla = 0;
+
+        // Variables para captura global (declaradas al principio para uso en todos los listeners)
+        let bufferGlobal = '';
+        let timeoutBuffer = null;
+        let capturandoGlobal = false;
+        let ultimaTeclaGlobal = Date.now();
+
+        // Obtener el campo de código de barras
+        const codigoBarraInput = document.getElementById('codigo_barra');
+        const estadoCampo = document.getElementById('estado-campo');
+
+        if (!codigoBarraInput) {
+            console.error('Campo de código de barras no encontrado');
+            return;
+        }
+
+        console.log('Sistema de lectura de código de barras inicializado correctamente');
+        console.log('Campo de código de barras encontrado:', codigoBarraInput);
+
+        // Actualizar estado visual al hacer focus
+        codigoBarraInput.addEventListener('focus', function() {
+            if (estadoCampo) {
+                estadoCampo.innerHTML = '<i class="fas fa-check-circle text-success"></i> Campo activo - Escanear código de barras';
+            }
+            console.log('Campo de código de barras enfocado');
+
+            // Limpiar cualquier captura global activa
+            if (capturandoGlobal) {
+                capturandoGlobal = false;
+                bufferGlobal = '';
+                if (timeoutBuffer) {
+                    clearTimeout(timeoutBuffer);
+                    timeoutBuffer = null;
+                }
+            }
+        });
+
+        // Asegurar que el campo esté siempre listo
+        function asegurarEnfoque() {
+            const elementoActivo = document.activeElement;
+            const esInputOtro = (elementoActivo && elementoActivo.tagName === 'INPUT' && elementoActivo !== codigoBarraInput) ||
+                (elementoActivo && elementoActivo.tagName === 'TEXTAREA') ||
+                (elementoActivo && elementoActivo.tagName === 'SELECT');
+
+            // Si no hay otro campo con foco y el campo de código está vacío, enfocarlo
+            if (!esInputOtro && (!codigoBarraInput.value || codigoBarraInput.value.trim() === '')) {
+                try {
+                    codigoBarraInput.focus();
+                    console.log('Enfoque automático aplicado al campo de código de barras');
+                } catch (e) {
+                    console.error('Error al enfocar campo:', e);
+                }
+            }
+        }
+
+        // Enfocar inmediatamente después de que el DOM esté listo
+        setTimeout(asegurarEnfoque, 100);
+        setTimeout(asegurarEnfoque, 500);
+        setTimeout(asegurarEnfoque, 1000);
+
+        // Enfocar cuando se hace clic fuera de campos de entrada
+        document.addEventListener('click', function(e) {
+            // Si no se está haciendo clic en un input, textarea, select o button, enfocar el campo
+            if (!e.target.matches('input, textarea, select, button, .btn, .btn *')) {
+                setTimeout(asegurarEnfoque, 50);
+            }
+        });
+
+        // Función para buscar producto por código de barras
+        function buscarProductoPorCodigo(codigo) {
+            if (!codigo || codigo.trim() === '') {
+                console.log('⚠️ Código vacío, no se puede buscar');
+                return;
+            }
+
+            codigo = codigo.trim();
+
+            // Evitar búsquedas duplicadas
+            if (ultimaBusqueda === codigo) {
+                console.log('⚠️ Búsqueda duplicada ignorada:', codigo);
+                return;
+            }
+
+            ultimaBusqueda = codigo;
+            console.log('🔍 Buscando producto con código:', codigo);
+
+            if (estadoCampo) {
+                estadoCampo.innerHTML = `<i class="fas fa-spinner fa-spin text-info"></i> Buscando: ${codigo}...`;
+            }
+
+            fetch(`/buscar_producto?codigo_barra=${encodeURIComponent(codigo)}`)
+                .then(response => {
+                    console.log('📡 Respuesta del servidor:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('📦 Datos recibidos:', data);
+
+                    if (data.error) {
+                        // Producto no encontrado - es normal al agregar nuevo producto
+                        console.log('❌ Producto no encontrado (código:', codigo, '), se puede agregar nuevo');
+                        if (estadoCampo) {
+                            estadoCampo.innerHTML = '<i class="fas fa-info-circle text-info"></i> Código no encontrado - Se puede agregar como nuevo producto';
+                        }
+                    } else {
+                        // Producto encontrado - llenar automáticamente los campos
+                        console.log('✅ Producto encontrado:', data.nombre);
+
+                        if (data.nombre) {
+                            const nombreInput = document.getElementById('nombre');
+                            if (nombreInput) nombreInput.value = data.nombre;
+                        }
+                        if (data.precio !== undefined) {
+                            const precioInput = document.getElementById('precio');
+                            if (precioInput) precioInput.value = data.precio;
+                        }
+                        if (data.cantidad !== undefined) {
+                            const cantidadInput = document.getElementById('cantidad');
+                            if (cantidadInput) cantidadInput.value = data.cantidad;
+                        }
+
+                        // Desmarcar usar_sku ya que el código ya existe
+                        const usarSkuCheck = document.getElementById('usar_sku');
+                        if (usarSkuCheck) usarSkuCheck.checked = false;
+
+                        // Actualizar estado
+                        if (estadoCampo) {
+                            estadoCampo.innerHTML = `<i class="fas fa-check-circle text-success"></i> Producto encontrado: ${data.nombre}`;
+                        }
+
+                        // Mostrar mensaje informativo
+                        const parent = codigoBarraInput.parentElement;
+                        if (parent) {
+                            // Eliminar mensajes anteriores
+                            const mensajesAnteriores = parent.querySelectorAll('.alert');
+                            mensajesAnteriores.forEach(m => m.remove());
+
+                            const mensaje = document.createElement('div');
+                            mensaje.className = 'alert alert-info alert-dismissible fade show mt-2';
+                            mensaje.innerHTML = `
+                                <i class="fas fa-check-circle"></i> Producto encontrado: ${data.nombre} - Precio: $${data.precio}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            `;
+                            parent.appendChild(mensaje);
+
+                            // Eliminar mensaje después de 3 segundos
+                            setTimeout(() => {
+                                if (mensaje.parentElement) {
+                                    mensaje.remove();
+                                }
+                            }, 3000);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Error al buscar producto:', error);
+                    if (estadoCampo) {
+                        estadoCampo.innerHTML = '<i class="fas fa-exclamation-triangle text-danger"></i> Error al buscar producto';
+                    }
+                });
+        }
+
+        // Detectar entrada en tiempo real
+        codigoBarraInput.addEventListener('input', function(e) {
+            const codigo = this.value;
+            console.log('✅ Input detectado:', codigo, 'Longitud:', codigo.length);
+
+            // Actualizar estado visual
+            if (estadoCampo && codigo.length > 0) {
+                estadoCampo.innerHTML = `<i class="fas fa-spinner fa-spin text-info"></i> Leyendo código: ${codigo}`;
+            }
+
+            // Limpiar timeout anterior
+            if (timeoutBusqueda) {
+                clearTimeout(timeoutBusqueda);
+                timeoutBusqueda = null;
+            }
+
+            // Si el código tiene al menos 8 caracteres, programar búsqueda automática
+            // (para lectores que no envían Enter)
+            if (codigo.length >= 8) {
+                console.log('📝 Código largo detectado (>=8), programando búsqueda...');
+                timeoutBusqueda = setTimeout(() => {
+                    const codigoActual = codigoBarraInput.value.trim();
+                    if (codigoActual.length >= 8) {
+                        console.log('🔍 Búsqueda automática ejecutada:', codigoActual);
+                        buscarProductoPorCodigo(codigoActual);
+                    }
+                }, 200); // Delay de 200ms para pistolas sin Enter
+            }
+        });
+
+        // Detectar Enter (la mayoría de lectores envían Enter al final)
+        codigoBarraInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                e.preventDefault(); // Prevenir submit del formulario
+                e.stopPropagation();
+
+                // Limpiar timeout si existe
+                if (timeoutBusqueda) {
+                    clearTimeout(timeoutBusqueda);
+                    timeoutBusqueda = null;
+                }
+
+                // Esperar un momento para que el valor esté actualizado
+                setTimeout(() => {
+                    const codigo = this.value.trim();
+                    console.log('⏎ Enter detectado, código completo:', codigo);
+
+                    if (codigo && codigo.length >= 8) {
+                        console.log('🔍 Buscando producto por Enter:', codigo);
+                        buscarProductoPorCodigo(codigo);
+                    } else if (codigo.length > 0) {
+                        console.log('⚠️ Código muy corto (<8 caracteres):', codigo);
+                    }
+                }, 10);
+            }
+        }, true); // Usar capture para asegurar que se ejecute primero
+
+        // Listener global SIMPLIFICADO - Solo captura cuando NO hay campos con foco
+        document.addEventListener('keydown', function(e) {
+            const elementoActivo = document.activeElement;
+
+            // Si hay CUALQUIER campo de entrada con foco, NO hacer nada
+            if (elementoActivo && (
+                    elementoActivo.tagName === 'INPUT' ||
+                    elementoActivo.tagName === 'TEXTAREA' ||
+                    elementoActivo.tagName === 'SELECT' ||
+                    elementoActivo.isContentEditable
+                )) {
+                // Resetear cualquier captura global activa
+                if (capturandoGlobal) {
+                    capturandoGlobal = false;
+                    bufferGlobal = '';
+                    if (timeoutBuffer) {
+                        clearTimeout(timeoutBuffer);
+                        timeoutBuffer = null;
+                    }
+                }
+                return; // NO interferir si hay campos con foco
+            }
+
+            // Solo capturar si NO hay campos con foco y es una tecla alfanumérica
+            if (e.key && e.key.length === 1 && /[a-zA-Z0-9]/.test(e.key)) {
+                // Iniciar captura si no estaba activa
+                if (!capturandoGlobal) {
+                    capturandoGlobal = true;
+                    bufferGlobal = '';
+                    codigoBarraInput.focus();
+                    codigoBarraInput.value = '';
+                    console.log('🌐 Iniciando captura global (sin campos con foco)');
+                }
+
+                // Agregar carácter al buffer y al campo
+                bufferGlobal += e.key;
+                codigoBarraInput.value = bufferGlobal;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                // Limpiar timeout anterior
+                if (timeoutBuffer) {
+                    clearTimeout(timeoutBuffer);
+                }
+
+                // Si es Enter, buscar inmediatamente
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    capturandoGlobal = false;
+                    const codigoFinal = bufferGlobal.trim();
+                    bufferGlobal = '';
+                    console.log('🌐⏎ Captura global finalizada con Enter:', codigoFinal);
+
+                    if (codigoFinal.length >= 8) {
+                        buscarProductoPorCodigo(codigoFinal);
+                    }
+                    if (timeoutBuffer) {
+                        clearTimeout(timeoutBuffer);
+                        timeoutBuffer = null;
+                    }
+                } else {
+                    // Timeout para pistolas sin Enter
+                    timeoutBuffer = setTimeout(() => {
+                        if (capturandoGlobal && bufferGlobal.length >= 8) {
+                            const codigoFinal = bufferGlobal.trim();
+                            capturandoGlobal = false;
+                            bufferGlobal = '';
+                            console.log('🌐⏱️ Captura global finalizada por timeout:', codigoFinal);
+                            buscarProductoPorCodigo(codigoFinal);
+                        }
+                    }, 300);
+                }
+            }
+        }, false); // NO usar capture para evitar conflictos
+
+        // También detectar cuando el campo pierde el foco (algunas pistolas no envían Enter)
+        codigoBarraInput.addEventListener('blur', function() {
+            const codigo = this.value.trim();
+
+            // Limpiar timeout si existe
+            if (timeoutBusqueda) {
+                clearTimeout(timeoutBusqueda);
+            }
+
+            // Si el código es largo (probablemente de pistola), buscarlo después de un breve delay
+            // Esto permite que si hay Enter, se procese primero
+            if (codigo && codigo.length >= 8) {
+                setTimeout(() => {
+                    // Solo buscar si el código sigue siendo el mismo (no fue procesado por Enter)
+                    if (codigoBarraInput.value.trim() === codigo) {
+                        console.log('Blur detectado con código largo, buscando:', codigo);
+                        buscarProductoPorCodigo(codigo);
+                    }
+                }, 300);
+            }
+        });
+
+        // Enfocar automáticamente el campo de código de barras al cargar la página
+        // Hacerlo múltiples veces para asegurar que funcione
+        setTimeout(() => {
+            asegurarEnfoque();
+            console.log('✅ Primer intento de enfoque automático');
+        }, 100);
+        setTimeout(() => {
+            asegurarEnfoque();
+            console.log('✅ Segundo intento de enfoque automático');
+        }, 500);
+        setTimeout(() => {
+            asegurarEnfoque();
+            console.log('✅ Tercer intento de enfoque automático');
+        }, 1000);
+
+        // Enfocar el campo de código de barras después de agregar un producto
+        const formAgregar = document.getElementById('form-agregar-producto');
+        if (formAgregar) {
+            formAgregar.addEventListener('submit', function() {
+                // Después de agregar, enfocar el campo de código de barras
+                setTimeout(() => {
+                    codigoBarraInput.focus();
+                    codigoBarraInput.value = ''; // Limpiar el campo
+                    ultimaBusqueda = ''; // Resetear última búsqueda
+                    console.log('✅ Campo enfocado después de agregar producto');
+                }, 300);
+            });
+        }
+
+        console.log('✅ Sistema de lectura de código de barras completamente inicializado');
+        console.log('📋 Instrucciones:');
+        console.log('   1. Asegúrate de que el campo de código de barras tenga foco (borde azul)');
+        console.log('   2. Escanea un código de barras con tu pistola lectora');
+        console.log('   3. Revisa la consola para ver los mensajes de debug');
+    });
+
+    // ============================================
+    // SUBIR PRODUCTOS DESDE CSV
+    // ============================================
+    document.getElementById("form-subir-csv").addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const formData = new FormData();
+        const archivo = document.getElementById("archivo_csv").files[0];
+
+        if (!archivo) {
+            alertWarning("Por favor selecciona un archivo CSV", "Archivo Requerido");
+            return;
+        }
+
+        formData.append("archivo_csv", archivo);
+
+        const btnSubir = document.getElementById("btn-subir-csv");
+        const resultadoDiv = document.getElementById("resultado-csv");
+
+        // Deshabilitar botón y mostrar carga
+        btnSubir.disabled = true;
+        btnSubir.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+        resultadoDiv.style.display = "block";
+        resultadoDiv.innerHTML = '<div class="alert alert-info"><i class="fas fa-spinner fa-spin"></i> Procesando archivo CSV, por favor espera...</div>';
+
+        fetch("/subir_csv_productos", {
+                method: "POST",
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                btnSubir.disabled = false;
+                btnSubir.innerHTML = '<i class="fas fa-upload"></i> Subir CSV';
+
+                if (data.success) {
+                    let mensaje = '<div class="alert alert-success">';
+                    mensaje += '<h5><i class="fas fa-check-circle"></i> CSV procesado exitosamente</h5>';
+                    mensaje += '<ul class="mb-0">';
+                    mensaje += `<li><strong>Productos creados:</strong> ${data.productos_creados}</li>`;
+                    mensaje += `<li><strong>Productos actualizados:</strong> ${data.productos_actualizados}</li>`;
+                    mensaje += `<li><strong>Total procesados:</strong> ${data.total_procesados}</li>`;
+                    if (data.errores > 0) {
+                        mensaje += `<li class="text-warning"><strong>Errores:</strong> ${data.errores}</li>`;
+                    }
+                    mensaje += '</ul>';
+
+                    if (data.detalles_creados && data.detalles_creados.length > 0) {
+                        mensaje += '<details class="mt-2"><summary>Ver productos creados</summary><ul class="mt-2">';
+                        data.detalles_creados.forEach(p => {
+                            mensaje += `<li>${p.nombre} (${p.codigo_barra})</li>`;
+                        });
+                        if (data.productos_creados > 10) {
+                            mensaje += `<li>... y ${data.productos_creados - 10} más</li>`;
+                        }
+                        mensaje += '</ul></details>';
+                    }
+
+                    if (data.detalles_actualizados && data.detalles_actualizados.length > 0) {
+                        mensaje += '<details class="mt-2"><summary>Ver productos actualizados</summary><ul class="mt-2">';
+                        data.detalles_actualizados.forEach(p => {
+                            mensaje += `<li>${p.nombre} (${p.codigo_barra})</li>`;
+                        });
+                        if (data.productos_actualizados > 10) {
+                            mensaje += `<li>... y ${data.productos_actualizados - 10} más</li>`;
+                        }
+                        mensaje += '</ul></details>';
+                    }
+
+                    if (data.mensajes_errores && data.mensajes_errores.length > 0) {
+                        mensaje += '<details class="mt-2"><summary class="text-warning">Ver errores</summary><ul class="mt-2 text-warning">';
+                        data.mensajes_errores.forEach(error => {
+                            mensaje += `<li>${error}</li>`;
+                        });
+                        if (data.errores > 20) {
+                            mensaje += `<li>... y ${data.errores - 20} errores más</li>`;
+                        }
+                        mensaje += '</ul></details>';
+                    }
+
+                    mensaje += '</div>';
+                    resultadoDiv.innerHTML = mensaje;
+
+                    // Recargar la página después de 2 segundos para ver los nuevos productos
+                    if (data.productos_creados > 0 || data.productos_actualizados > 0) {
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                    }
+                } else {
+                    resultadoDiv.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> Error: ${data.error || "Error desconocido"}</div>`;
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                btnSubir.disabled = false;
+                btnSubir.innerHTML = '<i class="fas fa-upload"></i> Subir CSV';
+                resultadoDiv.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> Error al subir el archivo: ${error.message}</div>`;
+            });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,671 @@
+{% extends "base.html" %} {% block title %}Caja{% endblock %} {% block page_title %}Punto de Venta{% endblock %} {% block content %}
+
+<div class="row">
+    <!-- Panel de búsqueda y agregado de productos -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Agregar Productos</h6>
+            </div>
+            <div class="card-body">
+                <!-- Pestañas para búsqueda -->
+                <ul class="nav nav-tabs" id="searchTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="barcode-tab" data-bs-toggle="tab" data-bs-target="#barcode-pane" type="button" role="tab">
+                            <i class="fas fa-barcode"></i> Código de Barras
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="name-tab" data-bs-toggle="tab" data-bs-target="#name-pane" type="button" role="tab">
+                            <i class="fas fa-search"></i> Buscar por Nombre
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="searchTabContent">
+                    <!-- Búsqueda por código de barras -->
+                    <div class="tab-pane fade show active" id="barcode-pane" role="tabpanel">
+                        <div class="form-group mt-3">
+                            <label for="codigo_barra">Código de Barras</label>
+                            <input type="text" class="form-control" id="codigo_barra" placeholder="Escanear o escribir código">
+                        </div>
+                        <button class="btn btn-primary btn-block" onclick="buscarProducto()">
+                            <i class="fas fa-search"></i> Buscar Producto
+                        </button>
+                    </div>
+
+                    <!-- Búsqueda por nombre -->
+                    <div class="tab-pane fade" id="name-pane" role="tabpanel">
+                        <div class="form-group mt-3">
+                            <label for="nombre_producto">Nombre del Producto</label>
+                            <input type="text" class="form-control" id="nombre_producto" placeholder="Escribir nombre del producto">
+                        </div>
+                        <button class="btn btn-primary btn-block" onclick="buscarProductoPorNombre()">
+                            <i class="fas fa-search"></i> Buscar Productos
+                        </button>
+
+                        <!-- Resultados de búsqueda por nombre -->
+                        <div id="resultados-busqueda" class="mt-3" style="display: none;">
+                            <h6>Resultados:</h6>
+                            <div id="lista-productos" class="list-group">
+                                <!-- Los productos se cargar��n aqu�� -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informaci��n del producto encontrado -->
+                <div id="info-producto" class="mt-3" style="display: none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title" id="producto-nombre"></h6>
+                            <p class="card-text">
+                                <strong>Precio:</strong> $<span id="producto-precio"></span><br>
+                                <strong>Stock:</strong> <span id="producto-stock"></span><br>
+                                <strong>Tipo:</strong> <span id="producto-tipo" class="badge"></span>
+                            </p>
+
+                            <!-- Para productos normales -->
+                            <div id="cantidad-normal" class="form-group">
+                                <label for="cantidad-producto">Cantidad</label>
+                                <input type="number" class="form-control" id="cantidad-producto" value="1" min="1">
+                            </div>
+
+                            <!-- Para productos a granel -->
+                            <div id="valor-granel" class="form-group" style="display: none;">
+                                <label for="valor-venta" class="font-weight-bold text-warning">
+                                    <i class="fas fa-balance-scale"></i> Valor de Venta ($)
+                                </label>
+                                <input type="number" class="form-control form-control-lg" id="valor-venta" step="1" min="1" placeholder="0" style="font-size: 18px; font-weight: bold; border: 2px solid #ffc107;">
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle"></i> Ingrese el valor que indica la balanza (pesado manualmente)
+                                </small>
+                            </div>
+
+                            <button class="btn btn-success btn-block" onclick="agregarProducto()">
+                                <i class="fas fa-plus"></i> Agregar a la Venta
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel de la venta actual -->
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Venta Actual</h6>
+                <span class="badge badge-primary" id="total-productos-venta">0 productos</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="tabla-venta" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Precio Unit.</th>
+                                <th>Cantidad/Valor</th>
+                                <th>Subtotal</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="venta-tbody">
+                            <!-- Los productos se agregar��n aqu�� -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="tipo-pago"><i class="fas fa-money-bill-wave"></i> Tipo de Pago</label>
+                            <select class="form-control" id="tipo-pago" onchange="cambiarTipoPago()">
+                                <option value="efectivo">💵 Efectivo</option>
+                                <option value="tarjeta">💳 Tarjeta</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4" id="efectivo-container">
+                        <div class="form-group">
+                            <label for="efectivo-recibido">Efectivo Recibido</label>
+                            <input type="number" step="1" class="form-control" id="efectivo-recibido" placeholder="0">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-right mt-4">
+                            <h5>Total: $<span id="total-venta">0</span></h5>
+                            <h6 id="cambio-container">Cambio: $<span id="cambio-venta">0</span></h6>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <button class="btn btn-warning btn-block" onclick="limpiarVenta()">
+                            <i class="fas fa-trash"></i> Limpiar Venta
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <button class="btn btn-success btn-block" onclick="finalizarVenta()" id="btn-finalizar" disabled>
+                            <i class="fas fa-check"></i> Finalizar Venta
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let productosVenta = [];
+    let totalVenta = 0;
+
+    // Función para buscar producto por código de barras
+    function buscarProducto() {
+        const codigoBarra = document.getElementById("codigo_barra").value.trim();
+        if (!codigoBarra) {
+            alertWarning("Por favor ingrese un código de barras", "Código Requerido");
+            return;
+        }
+
+        fetch(`/buscar_producto?codigo_barra=${codigoBarra}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alertError(data.error, "Producto No Encontrado");
+                    document.getElementById("info-producto").style.display = "none";
+                } else {
+                    mostrarInfoProducto(data);
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alertError("No se pudo conectar con el servidor", "Error de Conexión");
+            });
+    }
+
+    // Función para buscar productos por nombre
+    function buscarProductoPorNombre() {
+        const nombre = document.getElementById("nombre_producto").value.trim();
+        if (!nombre) {
+            alertWarning("Por favor ingrese un nombre de producto", "Nombre Requerido");
+            return;
+        }
+
+        fetch(`/buscar_producto_por_nombre?nombre=${nombre}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alertError(data.error, "Búsqueda Fallida");
+                    document.getElementById("resultados-busqueda").style.display = "none";
+                } else {
+                    mostrarResultadosBusqueda(data.productos);
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alertError("No se pudo conectar con el servidor", "Error de Conexión");
+            });
+    }
+
+    // Función para mostrar resultados de búsqueda por nombre
+    function mostrarResultadosBusqueda(productos) {
+        const lista = document.getElementById("lista-productos");
+        lista.innerHTML = "";
+
+        productos.forEach(producto => {
+            const item = document.createElement("div");
+            item.className = "list-group-item list-group-item-action";
+            item.innerHTML = `
+                <div class="d-flex w-100 justify-content-between">
+                    <h6 class="mb-1">${producto.nombre}</h6>
+                    <small>$${producto.precio.toFixed(0)}</small>
+                </div>
+                <p class="mb-1">Código: ${producto.codigo_barra}</p>
+                <small>Stock: ${producto.cantidad} ${producto.sin_control_stock ? '- <span class="badge badge-warning">A Granel</span>' : ''}</small>
+            `;
+            item.onclick = () => seleccionarProducto(producto);
+            lista.appendChild(item);
+        });
+
+        document.getElementById("resultados-busqueda").style.display = "block";
+    }
+
+    // Función para seleccionar un producto de la búsqueda por nombre
+    function seleccionarProducto(producto) {
+        mostrarInfoProducto(producto);
+        document.getElementById("resultados-busqueda").style.display = "none";
+        document.getElementById("nombre_producto").value = "";
+    }
+
+    // Función para mostrar informaci��n del producto
+
+
+    // Función para cambiar cantidad de un producto
+    function cambiarCantidad(index, cambio, nuevaCantidad = null) {
+        // No permitir cambiar cantidad en productos a granel (solo tienen valor monetario)
+        if (productosVenta[index].sin_control_stock) {
+            alertInfo("Los productos a granel no tienen cantidad. Use el valor monetario ingresado.", "Producto a Granel");
+            return;
+        }
+
+        if (nuevaCantidad !== null) {
+            const nuevaCant = parseInt(nuevaCantidad);
+            // Validar stock disponible para productos normales
+            const producto = productosVenta[index];
+            const productoBD = productos.find(p => p.codigo_barra === producto.codigo_barra);
+            if (productoBD && nuevaCant > productoBD.cantidad) {
+                alertError(`No hay suficiente stock. Stock disponible: ${productoBD.cantidad}`, "Stock Insuficiente");
+                return;
+            }
+            productosVenta[index].cantidad = nuevaCant;
+        } else {
+            const nuevaCant = productosVenta[index].cantidad + cambio;
+            // Validar stock disponible para productos normales
+            const producto = productosVenta[index];
+            const productoBD = productos.find(p => p.codigo_barra === producto.codigo_barra);
+            if (productoBD && nuevaCant > productoBD.cantidad) {
+                alertError(`No hay suficiente stock. Stock disponible: ${productoBD.cantidad}`, "Stock Insuficiente");
+                return;
+            }
+            productosVenta[index].cantidad = nuevaCant;
+        }
+
+        if (productosVenta[index].cantidad <= 0) {
+            productosVenta.splice(index, 1);
+        } else {
+            // Recalcular subtotal para productos normales
+            productosVenta[index].subtotal = productosVenta[index].precio * productosVenta[index].cantidad;
+        }
+
+        actualizarTablaVenta();
+    }
+
+    // Función para eliminar producto de la venta
+    function eliminarProducto(index) {
+        productosVenta.splice(index, 1);
+        actualizarTablaVenta();
+    }
+
+    // Función para cambiar tipo de pago
+    function cambiarTipoPago() {
+        const tipoPago = document.getElementById("tipo-pago").value;
+        const efectivoContainer = document.getElementById("efectivo-container");
+        const cambioContainer = document.getElementById("cambio-container");
+        const efectivoInput = document.getElementById("efectivo-recibido");
+
+        if (tipoPago === "tarjeta") {
+            // Ocultar campos de efectivo y cambio
+            efectivoContainer.style.display = "none";
+            cambioContainer.style.display = "none";
+            efectivoInput.value = "";
+            document.getElementById("cambio-venta").textContent = "0";
+        } else {
+            // Mostrar campos de efectivo y cambio
+            efectivoContainer.style.display = "block";
+            cambioContainer.style.display = "block";
+        }
+    }
+
+    // Función para calcular cambio
+    function calcularCambio() {
+        const efectivo = parseFloat(document.getElementById("efectivo-recibido").value) || 0;
+        const cambio = efectivo - totalVenta;
+        document.getElementById("cambio-venta").textContent = cambio.toFixed(0);
+    }
+
+    // Función para limpiar la venta
+    function limpiarVenta() {
+        if (productosVenta.length > 0) {
+            confirmAction(
+                "Se eliminarán todos los productos de la venta actual",
+                "¿Limpiar venta?",
+                "Sí, limpiar",
+                "Cancelar"
+            ).then((result) => {
+                if (result.isConfirmed) {
+                    productosVenta = [];
+                    actualizarTablaVenta();
+                    limpiarSeleccion();
+                    showToast("Venta limpiada", "info");
+                }
+            });
+        }
+    }
+
+    // Función para limpiar la selección de producto
+    function limpiarSeleccion() {
+        document.getElementById("info-producto").style.display = "none";
+        document.getElementById("resultados-busqueda").style.display = "none";
+        document.getElementById("codigo_barra").value = "";
+        document.getElementById("nombre_producto").value = "";
+        window.productoActual = null;
+    }
+
+    // Función para finalizar la venta
+    function finalizarVenta() {
+        if (productosVenta.length === 0) {
+            alertWarning("No hay productos agregados en la venta", "Venta Vacía");
+            return;
+        }
+
+        const tipoPago = document.getElementById("tipo-pago").value;
+        const efectivo = parseFloat(document.getElementById("efectivo-recibido").value) || 0;
+        let cambio = 0;
+
+        // Validar efectivo solo si el tipo de pago es efectivo
+        if (tipoPago === "efectivo") {
+            if (efectivo < totalVenta) {
+                alertError("El efectivo recibido es menor al total de la venta", "Efectivo Insuficiente");
+                return;
+            }
+            cambio = efectivo - totalVenta;
+        }
+
+        let mensaje = `Total: $${totalVenta.toFixed(0)}\nTipo de Pago: ${tipoPago === 'efectivo' ? '💵 Efectivo' : '💳 Tarjeta'}`;
+        if (tipoPago === 'efectivo') {
+            mensaje += `\nEfectivo: $${efectivo.toFixed(0)}\nCambio: $${cambio.toFixed(0)}`;
+        }
+
+        confirmAction(
+            mensaje,
+            "¿Finalizar venta?",
+            "Sí, finalizar",
+            "Cancelar"
+        ).then((result) => {
+            if (result.isConfirmed) {
+                fetch("/finalizar_venta", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            productos: productosVenta,
+                            total: totalVenta,
+                            tipo_pago: tipoPago
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            let mensajeHtml = `
+                                <div style="font-size: 18px;">
+                                    <p><strong>ID Venta:</strong> ${data.venta_id}</p>
+                                    <p><strong>Total:</strong> $${totalVenta.toFixed(0)}</p>
+                                    <p><strong>Tipo de Pago:</strong> ${tipoPago === 'efectivo' ? '💵 Efectivo' : '💳 Tarjeta'}</p>
+                            `;
+
+                            if (tipoPago === 'efectivo') {
+                                mensajeHtml += `
+                                    <p><strong>Efectivo:</strong> $${efectivo.toFixed(0)}</p>
+                                    <p style="color: #1cc88a; font-size: 24px;"><strong>Cambio: $${cambio.toFixed(0)}</strong></p>
+                                `;
+                            }
+
+                            mensajeHtml += `</div>`;
+
+                            Swal.fire({
+                                icon: 'success',
+                                title: '¡Venta Finalizada!',
+                                html: mensajeHtml,
+                                confirmButtonColor: '#1cc88a',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                productosVenta = [];
+                                actualizarTablaVenta();
+                                limpiarSeleccion();
+                                document.getElementById("efectivo-recibido").value = "";
+                                document.getElementById("tipo-pago").value = "efectivo";
+                                cambiarTipoPago();
+                            });
+                        } else {
+                            // Mensaje especial para error de caja no abierta
+                            if (data.error && data.error.includes('caja abierta')) {
+                                Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Caja No Abierta',
+                                    html: `
+                                        <p>${data.error}</p>
+                                        <p class="mt-3">¿Deseas abrir una caja ahora?</p>
+                                    `,
+                                    showCancelButton: true,
+                                    confirmButtonColor: '#3085d6',
+                                    cancelButtonColor: '#d33',
+                                    confirmButtonText: 'Sí, abrir caja',
+                                    cancelButtonText: 'Cancelar'
+                                }).then((result) => {
+                                    if (result.isConfirmed) {
+                                        window.location.href = '/abrir_caja';
+                                    }
+                                });
+                            } else {
+                                alertError(data.error, "Error al Finalizar Venta");
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error("Error:", error);
+                        alertError("No se pudo conectar con el servidor", "Error de Conexión");
+                    });
+            }
+        });
+    }
+
+    // Event listeners
+    document.getElementById("efectivo-recibido").addEventListener("input", calcularCambio);
+
+    // Permitir buscar con Enter
+    document.getElementById("codigo_barra").addEventListener("keypress", function(e) {
+        if (e.key === "Enter") {
+            buscarProducto();
+        }
+    });
+
+    document.getElementById("nombre_producto").addEventListener("keypress", function(e) {
+        if (e.key === "Enter") {
+            buscarProductoPorNombre();
+        }
+    });
+
+    // Permitir agregar producto con Enter en campo de cantidad
+    document.getElementById("cantidad-producto").addEventListener("keypress", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            agregarProducto();
+        }
+    });
+
+    // Permitir agregar producto con Enter en campo de valor de venta (productos a granel)
+    document.getElementById("valor-venta").addEventListener("keypress", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            agregarProducto();
+        }
+    });
+
+    // Inicializar
+    actualizarTablaVenta();
+</script>
+
+<!-- Script integrado para productos a granel -->
+<script>
+    // Funciones actualizadas para manejar productos a granel
+
+    // Función para mostrar información del producto (actualizada)
+    function mostrarInfoProducto(producto) {
+        document.getElementById("producto-nombre").textContent = producto.nombre;
+        document.getElementById("producto-precio").textContent = producto.precio.toFixed(0);
+
+        // Mostrar tipo de producto
+        const tipoElement = document.getElementById("producto-tipo");
+        if (producto.sin_control_stock) {
+            tipoElement.textContent = "A Granel";
+            tipoElement.className = "badge badge-warning";
+            // NO mostrar stock para productos a granel (no aplica)
+            document.getElementById("producto-stock").textContent = "N/A";
+            // Ocultar campo de cantidad y eliminar cualquier límite
+            document.getElementById("cantidad-normal").style.display = "none";
+            const cantidadInput = document.getElementById("cantidad-producto");
+            cantidadInput.removeAttribute("max");
+            cantidadInput.value = "";
+            // Mostrar campo de valor para productos a granel
+            document.getElementById("valor-granel").style.display = "block";
+            document.getElementById("valor-venta").value = "";
+            // Enfocar automáticamente el campo de valor de venta
+            setTimeout(() => {
+                document.getElementById("valor-venta").focus();
+                document.getElementById("valor-venta").select();
+            }, 100);
+        } else {
+            tipoElement.textContent = "Controlado";
+            tipoElement.className = "badge badge-success";
+            // Mostrar stock real para productos normales
+            document.getElementById("producto-stock").textContent = producto.cantidad;
+            // Mostrar campo de cantidad para productos normales
+            document.getElementById("cantidad-normal").style.display = "block";
+            document.getElementById("valor-granel").style.display = "none";
+            document.getElementById("cantidad-producto").max = producto.cantidad;
+            document.getElementById("cantidad-producto").value = 1;
+        }
+
+        document.getElementById("info-producto").style.display = "block";
+
+        // Guardar el producto actual para agregarlo
+        window.productoActual = producto;
+    }
+
+    // Función para agregar producto a la venta (actualizada)
+    function agregarProducto() {
+        if (!window.productoActual) {
+            alertWarning("Primero busque y seleccione un producto", "Producto No Seleccionado");
+            return;
+        }
+
+        let cantidad, subtotal;
+
+        if (window.productoActual.sin_control_stock) {
+            // Producto a granel - usar valor monetario ingresado manualmente
+            const valorVentaInput = document.getElementById("valor-venta").value.trim();
+            if (!valorVentaInput) {
+                alertWarning("Por favor ingrese el valor de venta indicado por la balanza", "Valor Requerido");
+                document.getElementById("valor-venta").focus();
+                return;
+            }
+            const valorVenta = parseInt(valorVentaInput);
+            if (!valorVenta || valorVenta <= 0 || isNaN(valorVenta)) {
+                alertWarning("El valor de venta debe ser mayor a cero", "Valor Inválido");
+                document.getElementById("valor-venta").focus();
+                document.getElementById("valor-venta").select();
+                return;
+            }
+            cantidad = 1; // Para productos a granel, cantidad siempre es 1
+            subtotal = valorVenta; // El subtotal es el valor ingresado manualmente
+        } else {
+            // Producto normal - usar cantidad
+            cantidad = parseInt(document.getElementById("cantidad-producto").value);
+            if (cantidad <= 0) {
+                alertWarning("La cantidad debe ser mayor a cero", "Cantidad Inválida");
+                return;
+            }
+
+            if (cantidad > window.productoActual.cantidad) {
+                alertError(`Stock insuficiente. Solo hay ${window.productoActual.cantidad} unidades disponibles`, "Stock Insuficiente");
+                return;
+            }
+            subtotal = window.productoActual.precio * cantidad;
+        }
+
+        // Verificar si el producto ya está en la venta
+        const productoExistente = productosVenta.find(p => p.codigo_barra === window.productoActual.codigo_barra);
+        if (productoExistente) {
+            if (window.productoActual.sin_control_stock) {
+                // Para productos a granel, sumar el valor (cada entrada es independiente)
+                // Crear una nueva entrada para cada valor ingresado manualmente
+                productosVenta.push({
+                    codigo_barra: window.productoActual.codigo_barra,
+                    nombre: window.productoActual.nombre,
+                    precio: subtotal, // Para productos a granel, el precio unitario es el valor ingresado
+                    cantidad: 1, // Siempre 1 para productos a granel
+                    subtotal: subtotal,
+                    sin_control_stock: true,
+                    valor_venta: subtotal // Valor ingresado manualmente
+                });
+            } else {
+                // Para productos normales, sumar cantidad
+                productoExistente.cantidad += cantidad;
+                productoExistente.subtotal = productoExistente.precio * productoExistente.cantidad;
+            }
+        } else {
+            productosVenta.push({
+                codigo_barra: window.productoActual.codigo_barra,
+                nombre: window.productoActual.nombre,
+                precio: window.productoActual.sin_control_stock ? subtotal : window.productoActual.precio,
+                cantidad: cantidad,
+                subtotal: subtotal,
+                sin_control_stock: window.productoActual.sin_control_stock || false,
+                valor_venta: window.productoActual.sin_control_stock ? subtotal : undefined
+            });
+        }
+
+        actualizarTablaVenta();
+        limpiarSeleccion();
+    }
+
+    // Función para actualizar la tabla de venta (actualizada)
+    function actualizarTablaVenta() {
+        const tbody = document.getElementById("venta-tbody");
+        tbody.innerHTML = "";
+
+        totalVenta = 0;
+        productosVenta.forEach((producto, index) => {
+            totalVenta += producto.subtotal;
+
+            const row = tbody.insertRow();
+
+            // Mostrar cantidad o valor según el tipo de producto
+            let cantidadDisplay, precioDisplay;
+            if (producto.sin_control_stock) {
+                // Para productos a granel: mostrar el valor ingresado manualmente
+                cantidadDisplay = `Valor: $${producto.subtotal.toFixed(0)}`;
+                precioDisplay = `$${producto.subtotal.toFixed(0)}`; // Precio unitario = valor ingresado
+            } else {
+                // Para productos normales: mostrar cantidad y precio unitario
+                cantidadDisplay = producto.cantidad;
+                precioDisplay = `$${producto.precio.toFixed(0)}`;
+            }
+
+            row.innerHTML = `
+            <td>${producto.nombre} ${producto.sin_control_stock ? '<span class="badge badge-warning">A Granel</span>' : ''}</td>
+            <td>${precioDisplay}</td>
+            <td>${cantidadDisplay}</td>
+            <td>$${producto.subtotal.toFixed(0)}</td>
+            <td>
+                <button class="btn btn-sm btn-danger" onclick="eliminarProducto(${index})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        });
+
+        document.getElementById("total-venta").textContent = totalVenta.toFixed(0);
+        document.getElementById("total-productos-venta").textContent = `${productosVenta.length} productos`;
+
+        // Habilitar/deshabilitar botón de finalizar
+        const btnFinalizar = document.getElementById("btn-finalizar");
+        btnFinalizar.disabled = productosVenta.length === 0;
+
+        calcularCambio();
+    }
+
+    // Función para limpiar selección (actualizada)
+    function limpiarSeleccion() {
+        document.getElementById("info-producto").style.display = "none";
+        document.getElementById("codigo_barra").value = "";
+        document.getElementById("nombre_producto").value = "";
+        document.getElementById("resultados-busqueda").style.display = "none";
+        window.productoActual = null;
+    }
+</script>
+{% endblock %}

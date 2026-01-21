@@ -1,0 +1,119 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Base de datos
+instance/*.db
+instance/*.db-journal
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+pos.log
+nohup.out
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Archivos temporales
+*.tmp
+*.bak
+*.cache
+
+# Configuración local
+config_local.py
+.env
+.env.local
+
+# Respaldos
+*.backup
+*_backup_*
+backups/
+
+# Archivos de sesión y cookies
+cookies.txt
+admin_cookies.txt
+*.txt.bak
+
+# Archivos de documentación temporal/notas
+*_COMPLETO.md
+*_SOLUCIONADO.md
+*_IMPLEMENTADO.md
+*_CORREGIDO.md
+APLICACION_*.md
+CAMBIOS_*.md
+ERROR_*.md
+ESTADO_*.md
+MEJORAS_*.md
+PROBLEMA_*.md
+REPORTE_*.md
+SISTEMA_*.md
+SOLUCION_*.md
+TEMPLATE_*.md
+URLS_*.md
+VENTAS_*.md
+ZONA_*.md
+
+# Archivos de test
+test_*.py
+debug_*.py
+verificar_*.py
+
+# Scripts de actualización/migración temporales
+actualizar_*.py
+add_*.py
+aplicar_*.py
+base_update.py
+corregir_*.py
+crear_*.py
+final_*.py
+fix_*.py
+mejoras_*.py
+migrar_*.py
+modify_*.py
+recreate_*.py
+update_*.py
+
+# Backups de routes
+routes_backup*.py
+routes_fixed.py
+reportes_fixed.py
+
+# Archivos de construcción Windows
+build_*.bat
+install_*.bat
+iniciar_*.bat
+run_*.bat
+installer*.nsi
+pos_windows*.py
+*.spec
+
+# Scripts PowerShell
+*.ps1

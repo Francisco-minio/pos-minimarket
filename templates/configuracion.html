@@ -1,0 +1,285 @@
+{% extends "base.html" %} {% block title %}Configuración{% endblock %} {% block content %}
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">⚙️ Configuración del Sistema</h1>
+    </div>
+
+    <div class="row">
+        <!-- Configuración de Empresa -->
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">🏢 Información de la Empresa</h6>
+                </div>
+                <div class="card-body">
+                    <form id="configEmpresa">
+                        <div class="form-group">
+                            <label for="empresa_nombre">Nombre de la Empresa</label>
+                            <input type="text" class="form-control" id="empresa_nombre" value="{{ config.empresa_nombre or 'Mi Empresa' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="empresa_direccion">Dirección</label>
+                            <input type="text" class="form-control" id="empresa_direccion" value="{{ config.empresa_direccion or 'Dirección de la empresa' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="empresa_telefono">Teléfono</label>
+                            <input type="text" class="form-control" id="empresa_telefono" value="{{ config.empresa_telefono or '+56 9 1234 5678' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="empresa_rut">RUT</label>
+                            <input type="text" class="form-control" id="empresa_rut" value="{{ config.empresa_rut or '12.345.678-9' }}">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuración del Sistema -->
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">🔧 Configuración del Sistema</h6>
+                </div>
+                <div class="card-body">
+                    <form id="configSistema">
+                        <div class="form-group">
+                            <label for="moneda">Moneda</label>
+                            <select class="form-control" id="moneda">
+                                <option value="CLP" {% if config.moneda == 'CLP' %}selected{% endif %}>Peso Chileno (CLP)</option>
+                                <option value="USD" {% if config.moneda == 'USD' %}selected{% endif %}>Dólar Americano (USD)</option>
+                                <option value="EUR" {% if config.moneda == 'EUR' %}selected{% endif %}>Euro (EUR)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="impuesto_porcentaje">Impuesto (%)</label>
+                            <input type="number" class="form-control" id="impuesto_porcentaje" value="{{ config.impuesto_porcentaje or 19.0 }}" step="0.1" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label for="stock_minimo_default">Stock Mínimo por Defecto</label>
+                            <input type="number" class="form-control" id="stock_minimo_default" value="{{ config.stock_minimo_default or 10 }}" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="session_timeout">Timeout de Sesión (minutos)</label>
+                            <input type="number" class="form-control" id="session_timeout" value="{{ config.session_timeout or 30 }}" min="5" max="480">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuración de Usuarios -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">👥 Gestión de Usuarios</h6>
+                    <button class="btn btn-success btn-sm" onclick="agregarUsuario()">
+                        <i class="fas fa-plus"></i> Agregar Usuario
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Rol</th>
+                                    <th>Último Acceso</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>admin</td>
+                                    <td><span class="badge badge-danger">Administrador</span></td>
+                                    <td>Hoy</td>
+                                    <td><span class="badge badge-success">Activo</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-warning" onclick="editarUsuario('admin')">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>cajero</td>
+                                    <td><span class="badge badge-info">Cajero</span></td>
+                                    <td>Hoy</td>
+                                    <td><span class="badge badge-success">Activo</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-warning" onclick="editarUsuario('cajero')">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>inventario</td>
+                                    <td><span class="badge badge-warning">Gestor Inventario</span></td>
+                                    <td>Hoy</td>
+                                    <td><span class="badge badge-success">Activo</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-warning" onclick="editarUsuario('inventario')">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuración de Base de Datos -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">🗄️ Base de Datos</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Información de la Base de Datos</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Tipo:</strong> SQLite</li>
+                                <li><strong>Archivo:</strong> pos.db</li>
+                                <li><strong>Estado:</strong> <span class="text-success">Conectada</span></li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Acciones</h6>
+                            <button class="btn btn-info btn-sm mb-2" onclick="respaldarBD()">
+                                <i class="fas fa-download"></i> Respaldar Base de Datos
+                            </button><br>
+                            <button class="btn btn-warning btn-sm mb-2" onclick="optimizarBD()">
+                                <i class="fas fa-tools"></i> Optimizar Base de Datos
+                            </button><br>
+                            <button class="btn btn-danger btn-sm" onclick="limpiarBD()">
+                                <i class="fas fa-trash"></i> Limpiar Datos Antiguos
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para agregar/editar usuario -->
+<div class="modal fade" id="usuarioModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Agregar/Editar Usuario</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="usuarioForm">
+                    <div class="form-group">
+                        <label for="usuario_nombre">Usuario</label>
+                        <input type="text" class="form-control" id="usuario_nombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="usuario_password">Contraseña</label>
+                        <input type="password" class="form-control" id="usuario_password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="usuario_rol">Rol</label>
+                        <select class="form-control" id="usuario_rol" required>
+                            <option value="admin">Administrador</option>
+                            <option value="cajero">Cajero</option>
+                            <option value="gestor_inventario">Gestor de Inventario</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="guardarUsuario()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Guardar configuración de empresa
+    document.getElementById('configEmpresa').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = {
+            empresa_nombre: document.getElementById('empresa_nombre').value,
+            empresa_direccion: document.getElementById('empresa_direccion').value,
+            empresa_telefono: document.getElementById('empresa_telefono').value,
+            empresa_rut: document.getElementById('empresa_rut').value
+        };
+
+        // Aquí se enviaría la data al servidor
+        alertInfo('Esta función está en desarrollo', 'Próximamente');
+    });
+
+    // Guardar configuración del sistema
+    document.getElementById('configSistema').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = {
+            moneda: document.getElementById('moneda').value,
+            impuesto_porcentaje: parseFloat(document.getElementById('impuesto_porcentaje').value),
+            stock_minimo_default: parseInt(document.getElementById('stock_minimo_default').value),
+            session_timeout: parseInt(document.getElementById('session_timeout').value)
+        };
+
+        // Aquí se enviaría la data al servidor
+        alertInfo('Esta función está en desarrollo', 'Próximamente');
+    });
+
+    function agregarUsuario() {
+        document.getElementById('usuarioForm').reset();
+        document.getElementById('usuarioModal').style.display = 'block';
+    }
+
+    function editarUsuario(usuario) {
+        // Cargar datos del usuario
+        document.getElementById('usuario_nombre').value = usuario;
+        document.getElementById('usuarioModal').style.display = 'block';
+    }
+
+    function guardarUsuario() {
+        const data = {
+            usuario: document.getElementById('usuario_nombre').value,
+            password: document.getElementById('usuario_password').value,
+            rol: document.getElementById('usuario_rol').value
+        };
+
+        // Aquí se enviaría la data al servidor
+        alertInfo('Esta función está en desarrollo', 'Próximamente');
+        document.getElementById('usuarioModal').style.display = 'none';
+    }
+
+    function respaldarBD() {
+        alertInfo('Esta función está en desarrollo', 'Próximamente');
+    }
+
+    function optimizarBD() {
+        alertInfo('Esta función está en desarrollo', 'Próximamente');
+    }
+
+    function limpiarBD() {
+        confirmAction(
+            'Esta acción eliminará datos antiguos de la base de datos',
+            '¿Limpiar datos antiguos?',
+            'Sí, limpiar',
+            'Cancelar'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                alertInfo('Esta función está en desarrollo', 'Próximamente');
+            }
+        });
+    }
+</script>
+{% endblock %}
